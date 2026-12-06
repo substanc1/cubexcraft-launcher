@@ -26,10 +26,19 @@
   // ОЗУ - для текущего профиля (или первого), как addRamSectionUnsafe
   const ramProfile = $derived(app.selected || (app.profiles[0] && app.profiles[0].uuid));
   const ram = $derived((ramProfile && s.profiles && s.profiles[ramProfile] && s.profiles[ramProfile].ram) || 0);
-  // ширина по длине подписи: моноширинный 11px (шаг 6.6) + отступы 32 + рамка 2, округление вверх
-  const ramWidth = label => Math.ceil(label.length * 6.6 + 34);
+  const ramTitle = $derived.by(() => {
+    const p = (app.profiles || []).find(x => x.uuid === ramProfile);
+    return (p && (p.title || p.name)) || ramProfile;
+  });
   let openPicker = $state(null);
   let hex = $state('');
+  let sysRam = $state(null);
+  call('system_ram')
+    .then(r => (sysRam = r))
+    .catch(() => {});
+  const toGb = mb => Math.round(mb / 1024);
+  // авто - округляем до 0.5 ГБ
+  const toGbHalf = mb => Math.round((mb / 1024) * 2) / 2;
 
   function toggle(key) {
     s[key] = !s[key];
@@ -93,90 +102,108 @@
   <div class="st-list">
     <div class="st-viewport scroll" use:fxscroll={{ right: -43, top: 94, bottom: 95, width: 12 }}>
       <div class="st-content">
-        <div class="st-card st-settingsList">
-          <span class="st-h">{t('scenes.settings.header.options')}</span>
-          {#each OPTIONS as [lang, key]}
-            <div class="st-row">
-              <button type="button" class="st-check" class:on={s[key]} onclick={() => toggle(key)} aria-label={lang}>
-                {#if s[key]}
-                  <svg viewBox="-0.3 -1.1 16.4 17.3" preserveAspectRatio="none"><path d="M-0.25,6.083c0.843-0.758,4.583,4.833,5.75,4.833S14.5-1.5,15.917-0.917c1.292,0.532-8.75,17.083-10.5,17.083C3,16.167-1.083,6.833-0.25,6.083z" /></svg>
-                {/if}
+        <div class="st-col">
+          <div class="st-card">
+            <span class="st-h">{t('scenes.settings.header.options')}</span>
+            {#each OPTIONS as [lang, key]}
+              <button type="button" role="switch" aria-checked={!!s[key]} class="st-row st-switch" onclick={() => toggle(key)}>
+                <span class="st-texts">
+                  <span class="st-lh">{t(`scenes.settings.properties.${lang}.name`, lang)}</span>
+                  <span class="st-ld"><Rich text={t(`scenes.settings.properties.${lang}.description`, lang)} /></span>
+                </span>
+                <span class="st-track" class:on={s[key]}><span class="st-knob"></span></span>
               </button>
-              <div class="st-texts">
-                <span class="st-lh">{t(`scenes.settings.properties.${lang}.name`, lang)}</span>
-                <span class="st-ld"><Rich text={t(`scenes.settings.properties.${lang}.description`, lang)} /></span>
-              </div>
-            </div>
-          {/each}
+            {/each}
+          </div>
 
-          {#if ramProfile}
+          <div class="st-card">
             <span class="st-h">{t('scenes.settings.header.ram')}</span>
-            <div class="st-ramRow">
-              {#each RAM as gb}
-                <button type="button" class="st-ram" style="width:{ramWidth(gb + ' ' + t('scenes.settings.unit.gb'))}px" class:selected={ram === gb * 1024} onclick={() => setRam(gb)}>{gb} {t('scenes.settings.unit.gb')}</button>
-              {/each}
-              <button type="button" class="st-ram" style="width:{ramWidth(t('scenes.settings.ramAuto'))}px" class:selected={ram === 0} onclick={() => setRam(0)}>{t('scenes.settings.ramAuto')}</button>
-            </div>
-          {/if}
-
-          <span class="st-h">{t('scenes.settings.header.colors')}</span>
-          {#each COLORS as [key, fit]}
-            {@const value = (s.customColors && s.customColors[key]) || DEFAULTS[key]}
-            <div class="st-row">
-              <div class="st-swatchWrap">
-                <button
-                  type="button"
-                  class="st-swatchBtn"
-                  onclick={() => {
-                    openPicker = openPicker === key ? null : key;
-                    hex = '';
-                  }}
-                >
-                  <span class="st-swatch" style="background:{value}"></span>
-                  <span class="st-arrow">▾</span>
-                </button>
-                {#if openPicker === key}
-                  <div class="st-picker">
-                    <div class="st-grid">
-                      {#each palette(fit) as c}
-                        <button
-                          type="button"
-                          class="st-cell"
-                          style="background:{c}"
-                          aria-label={c}
-                          onclick={() => {
-                            setColor(key, c);
-                            openPicker = null;
-                          }}
-                        ></button>
-                      {/each}
-                    </div>
-                    <input class="st-hex" placeholder="#RRGGBB" bind:value={hex} onkeydown={e => e.key === 'Enter' && applyHex(key, fit)} />
-                  </div>
-                {/if}
+            {#if ramProfile}
+              <span class="st-sub">{t('scenes.settings.ramFor').replace('{title}', ramTitle)}</span>
+              <div class="st-segs">
+                {#each [...RAM, 0] as gb}
+                  {@const big = gb > 0 && sysRam?.total_mb && gb * 1024 > sysRam.total_mb - 2048}
+                  <button type="button" class="st-seg" class:selected={ram === gb * 1024} aria-pressed={ram === gb * 1024} class:big use:tooltip={big ? t('scenes.settings.ramTooBig') : ''} onclick={() => setRam(gb)}>
+                    {#if gb}
+                      {gb} {t('scenes.settings.unit.gb')}
+                    {:else}
+                      <span>{t('scenes.settings.ramAuto')}</span>
+                      {#if sysRam?.auto_mb != null}<span class="st-segSub">{toGbHalf(sysRam.auto_mb)} {t('scenes.settings.unit.gb')}</span>{/if}
+                    {/if}
+                  </button>
+                {/each}
               </div>
-              <div class="st-texts">
-                <span class="st-lh">{t(`scenes.settings.properties.color.${key}.name`, key)}</span>
-                <span class="st-ld"><Rich text={t(`scenes.settings.properties.color.${key}.description`, '')} /></span>
-              </div>
-            </div>
-          {/each}
-          <div class="st-row">
-            <button type="button" class="st-action" onclick={resetColors}>{t('scenes.settings.properties.resetcolors.name')}</button>
+              {#if ram > 0 && sysRam?.total_mb && ram > sysRam.total_mb - 2048}
+                <span class="st-over">{t('scenes.settings.ramOver')}</span>
+              {/if}
+              {#if sysRam?.total_mb != null && sysRam?.auto_mb != null}
+                <span class="st-hint">{t('scenes.settings.ramHint').replace('{total}', toGb(sysRam.total_mb)).replace('{auto}', toGbHalf(sysRam.auto_mb))}</span>
+              {/if}
+            {:else}
+              <span class="st-sub">{t('scenes.settings.ramNoServer')}</span>
+            {/if}
           </div>
         </div>
 
-        <div class="st-card">
-          <span class="st-h">{t('scenes.settings.header.changeDirectory')}</span>
-          <div class="st-folder">
-            <button type="button" class="st-path" use:tooltip={s.updatesDir || app.updatesDir} onclick={() => call('open_path', { path: s.updatesDir || app.updatesDir })}>{s.updatesDir || app.updatesDir}</button>
-            <button type="button" class="icon-button st-changeDir" use:tooltip={t('scenes.settings.changedirTooltip')} onclick={changeDir} aria-label={t('scenes.settings.dirText')}>
-              <svg viewBox="0 0 24 24" width="24" height="24">
-                <path
-                  d="M12 6.3999H6.4H5V7.7999V16.1999V17.5999H19V16.1999L19 9.1999V7.7999H17.6H12V6.3999ZM10.6 9.1999H17.6V16.1999H6.4V7.7999H10.6V9.1999ZM14.7998 11.9999H13.4V10.5999H12V11.9999H13.3998V13.3999H14.7998V11.9999ZM14.7998 11.9999H16.1998V10.5999H14.7998L14.7998 11.9999ZM16.1998 13.3999H14.7998V14.7999H16.1998V13.3999ZM13.4 13.3999H12V14.7999H13.4V13.3999Z"
-                />
-              </svg>
-            </button>
+        <div class="st-col">
+          <div class="st-card">
+            <div class="st-head">
+              <span class="st-h">{t('scenes.settings.header.colors')}</span>
+              <button type="button" class="st-ghost" onclick={resetColors}>
+                <svg class="st-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" /></svg>
+                {t('scenes.settings.properties.resetcolors.name')}
+              </button>
+            </div>
+            {#each COLORS as [key, fit]}
+              {@const value = (s.customColors && s.customColors[key]) || DEFAULTS[key]}
+              <div class="st-row">
+                <div class="st-swatchWrap">
+                  <button
+                    type="button"
+                    class="st-swatchBtn"
+                    aria-label={t(`scenes.settings.properties.color.${key}.name`, key)}
+                    aria-expanded={openPicker === key}
+                    style="background:{value}"
+                    onclick={() => {
+                      openPicker = openPicker === key ? null : key;
+                      hex = '';
+                    }}
+                  ></button>
+                  {#if openPicker === key}
+                    <div class="st-picker">
+                      <div class="st-grid">
+                        {#each palette(fit) as c}
+                          <button
+                            type="button"
+                            class="st-cell"
+                            style="background:{c}"
+                            aria-label={c}
+                            onclick={() => {
+                              setColor(key, c);
+                              openPicker = null;
+                            }}
+                          ></button>
+                        {/each}
+                      </div>
+                      <input class="st-hex" placeholder="#RRGGBB" bind:value={hex} onkeydown={e => e.key === 'Enter' && applyHex(key, fit)} />
+                    </div>
+                  {/if}
+                </div>
+                <div class="st-texts">
+                  <span class="st-lh">{t(`scenes.settings.properties.color.${key}.name`, key)}</span>
+                  <span class="st-ld"><Rich text={t(`scenes.settings.properties.color.${key}.description`, '')} /></span>
+                </div>
+                <span class="st-hexVal">{value}</span>
+              </div>
+            {/each}
+          </div>
+
+          <div class="st-card">
+            <span class="st-h">{t('scenes.settings.header.changeDirectory')}</span>
+            <div class="st-folder">
+              <button type="button" class="st-path" use:tooltip={s.updatesDir || app.updatesDir} onclick={() => call('open_path', { path: s.updatesDir || app.updatesDir })}>{s.updatesDir || app.updatesDir}</button>
+              <button type="button" class="st-changeBtn" use:tooltip={t('scenes.settings.changedirTooltip')} onclick={changeDir} aria-label={t('scenes.settings.dirText')}>{t('scenes.settings.changeBtn')}</button>
+            </div>
           </div>
         </div>
       </div>
