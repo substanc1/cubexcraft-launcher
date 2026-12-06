@@ -17,47 +17,86 @@
 }
 /* область просмотра (viewport) внутри отступа 15 - прокручивается только она, как ScrollPane */
 .st-viewport { position: relative; width: calc(100% - 12px); height: 100%; overflow-y: auto; overflow-x: hidden; }
-.st-content { display: flex; flex-direction: column; gap: 15px; }
-.st-card { display: flex; flex-direction: column; gap: 10px; }
-.st-settingsList { margin-top: 10px; }
-.st-h { height: 19px; font-family: 'Unbounded SemiBold'; font-size: 14px; line-height: 19px; color: var(--text-hover); white-space: nowrap; }
-.st-row { display: flex; gap: 10px; align-items: flex-start; }
-.st-texts { display: flex; flex-direction: column; }
-.st-lh { height: 19px; font-family: 'Unbounded SemiBold'; font-size: 14px; line-height: 19px; color: var(--text-hover); white-space: nowrap; }
-.st-ld { height: 17px; font-family: 'Manrope'; font-size: 12px; line-height: 17px; color: var(--text-secondary); white-space: nowrap; }
 
-/* CheckBox (global.css): рамка 1, отступ 4, метка modena «галочка» 12.83px -> 23x23 */
-.st-check {
-  width: 23px; height: 23px; flex: none; padding: 4px; display: grid; place-items: center;
-  background: var(--panel-flat); border: 1px solid var(--border-dark); cursor: pointer;
+/* две колонки: слева Опции и Память, справа Цвета и Папка игры */
+.st-content { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1060px; margin: 0 auto; }
+.st-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.st-card {
+  display: flex; flex-direction: column; min-width: 0; padding: 18px 20px;
+  background: var(--panel-flat); border: 1px solid var(--border-dark);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
 }
-.st-check.on { border-color: var(--red); }
-.st-check svg { width: 12.83px; height: 12.83px; fill: var(--red); }
-
-.st-ramRow { height: 38px; display: flex; gap: 8px; }
-.st-ram {
-  height: 38px; padding: 0 16px; font-family: 'JetBrains Mono Bold'; font-size: 11px; line-height: 14.52px;
-  background: var(--panel-flat); border: 1px solid var(--border-dark); color: var(--text-secondary); cursor: pointer;
+/* открытая палитра выходит за карточку - срезка углов её бы обрезала */
+.st-card:has(.st-picker) { clip-path: none; }
+.st-h {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  font-family: 'Unbounded SemiBold'; font-size: 13px; line-height: 16px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--text-hover); white-space: nowrap;
 }
-.st-ram:hover { border-color: var(--red); color: var(--text-hover); }
-.st-ram.selected { border-color: var(--red); background: var(--redTr); color: var(--text-hover); box-shadow: 0 0 4px var(--glow-color), 0 0 12px var(--glow-color); }
+.st-h::before { content: ''; flex: none; width: 3px; height: 14px; background: var(--red); }
+.st-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.st-head .st-h { margin-bottom: 0; }
+.st-sub { margin-bottom: 8px; font-family: 'Manrope'; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.st-hint { margin-top: 8px; font-family: 'Manrope'; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
 
-.st-swatchWrap { position: relative; }
+/* строка настройки: разделители border-top, кроме первой */
+.st-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; text-align: left; background: transparent; border: 0; }
+.st-row + .st-row { border-top: 1px solid var(--border-dark); }
+.st-texts { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.st-lh { font-family: 'Unbounded SemiBold'; font-size: 13px; line-height: 17px; color: var(--text-hover); }
+.st-ld { font-family: 'Manrope'; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+
+/* переключатель: вся строка - role=switch, справа дорожка 38x20 */
+.st-switch { cursor: pointer; margin: 0 -8px; width: calc(100% + 16px); padding: 10px 8px; }
+.st-switch:hover { background: color-mix(in srgb, var(--redTr) 50%, transparent); }
+.st-track {
+  position: relative; display: block; flex: none; width: 38px; height: 20px; box-sizing: border-box;
+  background: var(--panel-flat); border: 1px solid var(--border-dark);
+  transition: border-color .12s, background-color .12s, box-shadow .12s;
+}
+.st-knob {
+  position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; background: var(--text-secondary);
+  transition: transform .12s, background-color .12s;
+}
+.st-track.on { border-color: var(--red); background: var(--redTr); box-shadow: 0 0 6px var(--glow-color); }
+.st-track.on .st-knob { background: var(--red); transform: translateX(18px); }
+
+/* память: сегменты в одной рамке */
+.st-segs { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--border-dark); }
+.st-seg {
+  height: 38px; padding: 0; border: 0; border-left: 1px solid var(--border-dark);
+  font-family: 'Manrope SemiBold'; font-size: 13px; line-height: 16px; color: var(--text-secondary); background: transparent; cursor: pointer;
+  transition: color .12s, background-color .12s;
+}
+.st-seg:first-child { border-left: 0; }
+.st-seg:hover { color: var(--text-hover); }
+.st-seg.selected { background: var(--redTr); color: var(--text-hover); box-shadow: inset 0 -2px 0 var(--red); }
+.st-seg.big { opacity: .5; }
+
+/* цвета: образец, название, hex справа */
+.st-swatchWrap { position: relative; flex: none; }
 .st-swatchBtn {
-  width: 54px; height: 34px; padding: 0 8px; display: flex; align-items: center; gap: 6px;
-  background: #0C0509; border: 1px solid var(--border-dark); cursor: pointer;
+  display: block; width: 30px; height: 30px; padding: 0; cursor: pointer;
+  border: 1px solid var(--border-dark); transition: border-color .12s;
 }
 .st-swatchBtn:hover { border-color: var(--red); }
-.st-swatch { width: 26px; height: 20px; flex: none; border: 1px solid rgba(0, 0, 0, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
-.st-arrow { font-size: 10px; line-height: 15px; color: var(--text-secondary); }
-.st-swatchBtn:hover .st-arrow { color: var(--red); }
+.st-hexVal { flex: none; font-family: 'JetBrains Mono'; font-size: 11px; line-height: 14px; color: var(--text-secondary); }
+.st-ghost {
+  height: 26px; padding: 0 10px; font-family: 'Manrope'; font-size: 12px; line-height: 16px; color: var(--header);
+  background: transparent; border: 1px solid var(--border-dark); cursor: pointer;
+  transition: border-color .12s, color .12s;
+}
+.st-ghost:hover { border-color: var(--red); color: var(--text-hover); }
+
 .st-picker {
-  position: absolute; left: 0; top: 38px; z-index: 30; padding: 10px; display: flex; flex-direction: column; gap: 8px;
-  background: var(--panel-flat); border: 1px solid var(--border-dark); box-shadow: 0 0 4px var(--glow-color), 0 0 12px var(--glow-color);
+  position: absolute; left: 0; top: 36px; z-index: 30; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  background: var(--panel-flat); border: 1px solid var(--border-dark);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
 }
 .st-grid { width: 184px; display: flex; flex-wrap: wrap; gap: 6px; }
-.st-cell { width: 24px; height: 24px; border: 1px solid rgba(0, 0, 0, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); cursor: pointer; }
-.st-cell:hover { border: 2px solid var(--red); box-shadow: none; }
+.st-cell { width: 24px; height: 24px; border: 1px solid var(--border-dark); cursor: pointer; }
+.st-cell:hover { border: 2px solid var(--red); }
 .st-hex {
   width: 184px; padding: 6px 8px; font-family: 'JetBrains Mono'; font-size: 12px;
   background: var(--gray); border: 1px solid var(--border-dark); color: var(--text);
@@ -65,19 +104,32 @@
 .st-hex::placeholder { color: var(--text-secondary); }
 .st-hex:focus { border-color: var(--red); }
 
-.st-action {
-  height: 34px; padding: 0 14px; font-family: 'JetBrains Mono'; font-size: 11px; line-height: 14.52px;
-  background: var(--panel-flat); border: 1px solid var(--border-dark); color: var(--header); cursor: pointer;
-}
-.st-action:hover { border-color: var(--red); background: var(--redTr); color: var(--text-hover); }
-
-
-.st-folder { height: 41px; display: flex; align-items: center; background: var(--panel-flat); border: 1px solid var(--border-dark); }
+/* папка игры: путь и кнопка «Изменить» */
+.st-folder { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .st-path {
-  flex: 1; height: 39px; padding: 0 10px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: 'JetBrains Mono'; font-size: 12px; color: var(--text-secondary); background: transparent;
+  flex: 1; min-width: 0; height: 36px; padding: 0 10px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: 'JetBrains Mono'; font-size: 12px; color: var(--text-secondary);
+  background: var(--panel-flat); border: 1px solid var(--border-dark);
 }
 .st-path:hover { text-decoration: underline; }
-.st-changeDir { background: var(--redTr); border-color: var(--red); margin-right: 1px; }
-.st-changeDir svg path { fill: var(--header); }
-.st-changeDir:hover svg path { fill: var(--red); }
+.st-changeBtn {
+  flex: none; height: 36px; padding: 0 14px; font-family: 'Manrope SemiBold'; font-size: 12px; line-height: 16px; color: var(--text-hover);
+  background: var(--redTr); border: 1px solid var(--red); cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+  transition: background-color .12s;
+}
+.st-changeBtn:hover { background: var(--redTr-hover); }
+
+/* режим без эффектов (.noFx): без свечения и переходов */
+:global(.noFx) .st-track,
+:global(.noFx) .st-knob,
+:global(.noFx) .st-seg,
+:global(.noFx) .st-picker,
+:global(.noFx) .st-swatchBtn,
+:global(.noFx) .st-ghost,
+:global(.noFx) .st-changeBtn,
+:global(.noFx) .st-path {
+  box-shadow: none;
+  transition: none;
+}
+:global(.noFx) .st-track.on { box-shadow: none; }
