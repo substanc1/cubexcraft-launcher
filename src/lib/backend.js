@@ -76,6 +76,7 @@ const mockSettings = {
 let mock2fa = null;
 
 const mock = {
+  async system_ram() { return { total_mb: 16384, auto_mb: 6144 }; },
   async app_init() {
     await sleep(150);
     return { settings: mockSettings, quickAccounts: [{ login: 'substanc1', username: 'substanc1' }], version: 'dev', javaVersion: '21', platform: 'windows-x64', updatesDir: mockSettings.updatesDir };

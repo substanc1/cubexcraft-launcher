@@ -1159,6 +1159,14 @@ async fn window_close(app: tauri::AppHandle, state: State<'_, AppState>) -> R<()
 // ---------------------------------------------------------------- папка клиентов (настройки)
 
 #[tauri::command]
+async fn system_ram() -> R<Value> {
+    Ok(json!({
+        "total_mb": launch::total_ram_mb(),
+        "auto_mb": launch::auto_ram_mb(),
+    }))
+}
+
+#[tauri::command]
 async fn updates_dir_pick(app: tauri::AppHandle) -> R<Option<String>> {
     use tauri_plugin_dialog::DialogExt;
     let (tx, rx) = tokio::sync::oneshot::channel();
@@ -1506,6 +1514,7 @@ pub fn run() {
             notes_action,
             presence_set,
             news_get,
+            system_ram,
             updates_dir_pick,
             updates_dir_change,
             open_path,
