@@ -67,7 +67,7 @@ pub fn merge(text: &str, lite: bool) -> String {
 pub fn write(dir: &Path, lite: bool) -> std::io::Result<()> {
     std::fs::create_dir_all(dir.join("config"))?;
     let target = file(dir);
-    let tmp = target.with_file_name("cubexcraft-lite.properties.tmp");
+    let tmp = target.with_file_name("cubexcraft-lite.properties.tmp-launcher");
     let text = std::fs::read_to_string(&target).unwrap_or_default();
     let merged = merge(&text, lite);
     let attempt = || std::fs::write(&tmp, &merged).and_then(|_| std::fs::rename(&tmp, &target));

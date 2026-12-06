@@ -757,17 +757,34 @@ fn spawn_game(
     let _ = app.emit("game-started", json!({ "pid": child.id() }));
     let app2 = app.clone();
     let client_dir = cwd.to_path_buf();
+    let is_cxc = client_dir.file_name().and_then(|n| n.to_str()) == Some("CubeXCraft");
+    // пока игра запущена: опрос файла лёгкого режима раз в 5 с (останавливается выставлением stop после выхода)
+    let stop = Arc::new(AtomicBool::new(false));
+    if is_cxc {
+        let app_poll = app.clone();
+        let stop_poll = stop.clone();
+        tauri::async_runtime::spawn(async move {
+            loop {
+                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                if stop_poll.load(Ordering::Relaxed) {
+                    break;
+                }
+                lite_pull(&app_poll);
+            }
+        });
+    }
     tauri::async_runtime::spawn(async move {
         let (code, killed) = tokio::select! {
             r = child.wait() => (r.ok().and_then(|s| s.code()).unwrap_or(-1), false),
             _ = rx => { let _ = child.kill().await; let _ = child.wait().await; (-1, true) }
         };
+        stop.store(true, Ordering::Relaxed);
         if let Some(st) = app2.try_state::<AppState>() {
             *st.game_kill.lock().unwrap() = None;
             st.presence.lock().unwrap().playing = None;
             st.presence_kick.notify_one();
         }
-        if client_dir.file_name().and_then(|n| n.to_str()) == Some("CubeXCraft") {
+        if is_cxc {
             lite_pull(&app2);
         }
         // Windows ARM: игра на ARM64-Java упала, не открыв окно - дальше x64-Java (в эмуляции, но работает)
