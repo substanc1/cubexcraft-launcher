@@ -1,6 +1,6 @@
 /* Настройки (растянуты на всё окно). */
 .st-layout { position: relative; width: 100%; height: 100%; overflow: hidden; }
-/* #header (global.css): нижняя рамка, рамка 1px со всех сторон -> дети смещены на 1 */
+/* #header (общие стили окна): нижняя рамка, рамка 1px со всех сторон -> дети смещены на 1 */
 .st-header { position: absolute; left: 0; right: 0; top: 0; height: 80px; border: 1px solid transparent; border-bottom-color: var(--border-dark); }
 .st-back { position: absolute; left: 28px; top: 34px; }
 .st-title {
@@ -28,12 +28,18 @@
   position: relative; isolation: isolate; border: none; background: none;
   display: flex; flex-direction: column; min-width: 0; padding: 18px 20px;
 }
+/* два слоя: ::before - рамка (внешний срез 10px), ::after - фон внутри рамки 1px (срез 9px) */
 .st-card::before,
 .st-picker::before {
   content: ''; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(to bottom right, var(--panel-focus), var(--panel-flat));
-  border: 1px solid var(--border-dark);
+  background: var(--border-dark);
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+.st-card::after,
+.st-picker::after {
+  content: ''; position: absolute; inset: 1px; z-index: -1;
+  background: linear-gradient(to bottom right, var(--panel-focus), var(--panel-flat));
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
 }
 .st-card:has(.st-picker) { z-index: 5; }
 .st-h {
@@ -132,16 +138,16 @@
 }
 .st-changeBtn:hover { background: var(--redTr-hover); }
 
-/* режим без эффектов (.noFx): без свечения и переходов */
-:global(.noFx) .st-track,
-:global(.noFx) .st-knob,
-:global(.noFx) .st-seg,
-:global(.noFx) .st-picker,
-:global(.noFx) .st-swatchBtn,
-:global(.noFx) .st-ghost,
-:global(.noFx) .st-changeBtn,
-:global(.noFx) .st-path {
-  box-shadow: none;
+/* режим без эффектов (.noFx): без переходов; свечения убираем только у чистых свечений
+   (дорожка включённого переключателя), обводку образца и inset-полоску сегмента не трогаем */
+.noFx .st-track,
+.noFx .st-knob,
+.noFx .st-seg,
+.noFx .st-picker,
+.noFx .st-swatchBtn,
+.noFx .st-ghost,
+.noFx .st-changeBtn,
+.noFx .st-path {
   transition: none;
 }
-:global(.noFx) .st-track.on { box-shadow: none; }
+.noFx .st-track.on { box-shadow: none; }

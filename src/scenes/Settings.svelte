@@ -123,7 +123,7 @@
               <div class="st-segs">
                 {#each [...RAM, 0] as gb}
                   {@const big = gb > 0 && sysRam?.total_mb && gb * 1024 > sysRam.total_mb - 2048}
-                  <button type="button" class="st-seg" class:selected={ram === gb * 1024} class:big use:tooltip={big ? t('scenes.settings.ramTooBig') : ''} onclick={() => setRam(gb)}>
+                  <button type="button" class="st-seg" class:selected={ram === gb * 1024} aria-pressed={ram === gb * 1024} class:big use:tooltip={big ? t('scenes.settings.ramTooBig') : ''} onclick={() => setRam(gb)}>
                     {#if gb}
                       {gb} {t('scenes.settings.unit.gb')}
                     {:else}
@@ -136,7 +136,7 @@
               {#if ram > 0 && sysRam?.total_mb && ram > sysRam.total_mb - 2048}
                 <span class="st-over">{t('scenes.settings.ramOver')}</span>
               {/if}
-              {#if sysRam?.total_mb != null}
+              {#if sysRam?.total_mb != null && sysRam?.auto_mb != null}
                 <span class="st-hint">{t('scenes.settings.ramHint').replace('{total}', toGb(sysRam.total_mb)).replace('{auto}', toGbHalf(sysRam.auto_mb))}</span>
               {/if}
             {:else}
@@ -161,6 +161,8 @@
                   <button
                     type="button"
                     class="st-swatchBtn"
+                    aria-label={t(`scenes.settings.properties.color.${key}.name`, key)}
+                    aria-expanded={openPicker === key}
                     style="background:{value}"
                     onclick={() => {
                       openPicker = openPicker === key ? null : key;
