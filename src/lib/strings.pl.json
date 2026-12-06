@@ -79,7 +79,7 @@
  "scenes.settings.properties.debugallclients.description": "Włącza tryb debugowania dla wszystkich klientów gry podczas uruchamiania. Potrzebny do szukania błędów.",
  "scenes.settings.header.colors": "Kolory",
  "scenes.settings.properties.reduceeffects.name": "Zmniejsz efekty",
- "scenes.settings.properties.reduceeffects.description": "Wyłącza animacje i poświatę interfejsu. **Przydatne dla słabych komputerów.**",
+ "scenes.settings.properties.reduceeffects.description": "Wyłącza animacje i poświatę interfejsu i włącza lekki tryb w grze. **Przydatne dla słabych komputerów.**",
  "scenes.settings.properties.color.accent.name": "Akcent",
  "scenes.settings.properties.color.accent.description": "Kolor przycisków, podświetleń i zaznaczeń",
  "scenes.settings.properties.color.background.name": "Tło",

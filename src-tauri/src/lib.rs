@@ -5,6 +5,7 @@ mod gamewindow;
 mod horizon;
 mod java;
 mod launch;
+mod lite;
 mod logs;
 mod paths;
 mod ping;
@@ -194,14 +195,48 @@ async fn app_init(state: State<'_, AppState>) -> R<Value> {
     }))
 }
 
+/// лёгкий режим из файла ПК-профиля CubeXCraft: если файл расходится с настройкой - берём файл («побеждает последнее»)
+fn lite_pull(app: &tauri::AppHandle) {
+    let state = app.state::<AppState>();
+    let updates = store::updates_dir(&state.settings.lock().unwrap());
+    let dir = lite::pc_dir(&updates);
+    if !dir.exists() {
+        return;
+    }
+    let Some(v) = lite::read(&dir) else { return };
+    let changed = {
+        let mut s = state.settings.lock().unwrap();
+        if s["reduceEffects"].as_bool().unwrap_or(false) == v {
+            false
+        } else {
+            if let Some(o) = s.as_object_mut() {
+                o.insert("reduceEffects".into(), json!(v));
+            }
+            true
+        }
+    };
+    if changed {
+        state.save_settings();
+        let _ = app.emit("settings-changed", json!({ "reduceEffects": v }));
+    }
+}
+
 #[tauri::command]
 fn settings_save(state: State<'_, AppState>, settings: Value) -> R<()> {
+    let old_lite = state.settings.lock().unwrap()["reduceEffects"].as_bool().unwrap_or(false);
     let mut s = store::with_defaults(settings);
     if let Some(o) = s.as_object_mut() {
         o.remove("hasSavedSession");
     }
+    let new_lite = s["reduceEffects"].as_bool().unwrap_or(false);
     *state.settings.lock().unwrap() = s;
     state.save_settings();
+    if new_lite != old_lite {
+        let dir = lite::pc_dir(&store::updates_dir(&state.settings.lock().unwrap()));
+        if dir.exists() {
+            let _ = lite::write(&dir, new_lite);
+        }
+    }
     Ok(())
 }
 
@@ -511,6 +546,14 @@ async fn game_play(
         access_token: gs.access_token.clone(),
     });
     launch::sync_fullscreen_option(&client_dir, options.full_screen);
+    if dir == "CubeXCraft" {
+        if lite::file(&client_dir).exists() && lite::read(&client_dir).is_some() {
+            lite_pull(&app);
+        } else {
+            let v = state.settings.lock().unwrap()["reduceEffects"].as_bool().unwrap_or(false);
+            let _ = lite::write(&client_dir, v);
+        }
+    }
     let _ = app.emit(
         "game-log",
         json!({ "line": format!("{} {}", java.display(), launch::redacted(&args)) }),
@@ -723,6 +766,9 @@ fn spawn_game(
             *st.game_kill.lock().unwrap() = None;
             st.presence.lock().unwrap().playing = None;
             st.presence_kick.notify_one();
+        }
+        if client_dir.file_name().and_then(|n| n.to_str()) == Some("CubeXCraft") {
+            lite_pull(&app2);
         }
         // Windows ARM: игра на ARM64-Java упала, не открыв окно - дальше x64-Java (в эмуляции, но работает)
         if win_arm64 && !killed && code != 0 && !window_seen.load(Ordering::Relaxed) {
@@ -1474,6 +1520,7 @@ pub fn run() {
             tauri::async_runtime::spawn(route::decide());
             start_prefetch(&app.state::<AppState>());
             let handle = app.handle().clone();
+            lite_pull(&handle);
             tauri::async_runtime::spawn(presence_loop(handle));
             // страховка: если интерфейс не показал окно (ошибка JS и т.п.) - показать через 3 с
             if let Some(w) = app.get_webview_window("main") {

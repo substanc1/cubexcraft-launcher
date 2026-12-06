@@ -83,7 +83,7 @@
  "scenes.settings.properties.debugallclients.description": "Включает режим отладки для всех клиентов игры при запуске. Нужен для поиска ошибок.",
  "scenes.settings.header.colors": "Цвета",
  "scenes.settings.properties.reduceeffects.name": "Уменьшить эффекты",
- "scenes.settings.properties.reduceeffects.description": "Отключает анимации и свечения интерфейса. **Полезно для слабых ПК.**",
+ "scenes.settings.properties.reduceeffects.description": "Отключает анимации и свечения интерфейса и включает лёгкий режим в игре. **Полезно для слабых ПК.**",
  "scenes.settings.properties.color.accent.name": "Акцент",
  "scenes.settings.properties.color.accent.description": "Цвет кнопок, подсветки и выделений",
  "scenes.settings.properties.color.background.name": "Фон",

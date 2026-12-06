@@ -9,6 +9,7 @@ export { appendLog, clearLog };
 
 export async function initGameEvents() {
   await on('game-log', p => appendLog(p.line));
+  await on('settings-changed', p => { if (app.settings) app.settings.reduceEffects = !!p.reduceEffects; });
   await on('game-started', () => {
     app.gameRunning = true;
     log.exit = null;

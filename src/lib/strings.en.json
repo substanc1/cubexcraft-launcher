@@ -79,7 +79,7 @@
  "scenes.settings.properties.debugallclients.description": "Enables debug mode for all game clients on startup. Needed to find errors.",
  "scenes.settings.header.colors": "Colors",
  "scenes.settings.properties.reduceeffects.name": "Reduce effects",
- "scenes.settings.properties.reduceeffects.description": "Disables interface animations and glow effects. **Useful for weak PCs.**",
+ "scenes.settings.properties.reduceeffects.description": "Disables interface animations and glow effects and enables the light mode in the game. **Useful for weak PCs.**",
  "scenes.settings.properties.color.accent.name": "Accent",
  "scenes.settings.properties.color.accent.description": "Color of buttons, highlights and selections",
  "scenes.settings.properties.color.background.name": "Background",
