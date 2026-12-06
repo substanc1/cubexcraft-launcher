@@ -19,20 +19,27 @@
 .st-viewport { position: relative; width: calc(100% - 12px); height: 100%; overflow-y: auto; overflow-x: hidden; }
 
 /* две колонки: слева Опции и Память, справа Цвета и Папка игры */
-.st-content { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1060px; margin: 0 auto; }
+.st-content { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1060px; margin: 0 auto; align-items: start; }
 .st-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
+/* карточка: фон и рамка с срезанными углами - в ::before (z-index -1), сама карточка без clip-path,
+   поэтому палитра внутри не обрезается; открытая карточка поверх следующей */
 .st-card {
+  position: relative; isolation: isolate; border: none; background: none;
   display: flex; flex-direction: column; min-width: 0; padding: 18px 20px;
-  background: var(--panel-flat); border: 1px solid var(--border-dark);
+}
+.st-card::before,
+.st-picker::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(to bottom right, var(--panel-focus), var(--panel-flat));
+  border: 1px solid var(--border-dark);
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
 }
-/* открытая палитра выходит за карточку - срезка углов её бы обрезала */
-.st-card:has(.st-picker) { clip-path: none; }
+.st-card:has(.st-picker) { z-index: 5; }
 .st-h {
   display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
-  font-family: 'Unbounded SemiBold'; font-size: 13px; line-height: 16px; text-transform: uppercase; letter-spacing: .06em;
-  color: var(--text-hover); white-space: nowrap;
+  font-family: 'Unbounded SemiBold'; font-size: 11.5px; line-height: 16px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--header); white-space: nowrap;
 }
 .st-h::before { content: ''; flex: none; width: 3px; height: 14px; background: var(--red); }
 .st-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
@@ -48,8 +55,9 @@
 .st-ld { font-family: 'Manrope'; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
 
 /* переключатель: вся строка - role=switch, справа дорожка 38x20 */
-.st-switch { cursor: pointer; margin: 0 -8px; width: calc(100% + 16px); padding: 10px 8px; }
+.st-switch { cursor: pointer; }
 .st-switch:hover { background: color-mix(in srgb, var(--redTr) 50%, transparent); }
+.st-switch:focus-visible { outline: 1px solid var(--red); outline-offset: -1px; }
 .st-track {
   position: relative; display: block; flex: none; width: 38px; height: 20px; box-sizing: border-box;
   background: var(--panel-flat); border: 1px solid var(--border-dark);
@@ -66,6 +74,7 @@
 .st-segs { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--border-dark); }
 .st-seg {
   height: 38px; padding: 0; border: 0; border-left: 1px solid var(--border-dark);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-family: 'Manrope SemiBold'; font-size: 13px; line-height: 16px; color: var(--text-secondary); background: transparent; cursor: pointer;
   transition: color .12s, background-color .12s;
 }
@@ -73,26 +82,29 @@
 .st-seg:hover { color: var(--text-hover); }
 .st-seg.selected { background: var(--redTr); color: var(--text-hover); box-shadow: inset 0 -2px 0 var(--red); }
 .st-seg.big { opacity: .5; }
+.st-segSub { font-family: 'Manrope'; font-size: 10px; line-height: 12px; color: var(--text-secondary); }
+.st-over { margin-top: 8px; font-family: 'Manrope'; font-size: 12px; line-height: 16px; color: var(--yellow); }
 
 /* цвета: образец, название, hex справа */
 .st-swatchWrap { position: relative; flex: none; }
 .st-swatchBtn {
   display: block; width: 30px; height: 30px; padding: 0; cursor: pointer;
-  border: 1px solid var(--border-dark); transition: border-color .12s;
+  border: 1px solid rgba(0, 0, 0, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55); transition: border-color .12s;
 }
 .st-swatchBtn:hover { border-color: var(--red); }
 .st-hexVal { flex: none; font-family: 'JetBrains Mono'; font-size: 11px; line-height: 14px; color: var(--text-secondary); }
 .st-ghost {
+  display: inline-flex; align-items: center; gap: 6px;
   height: 26px; padding: 0 10px; font-family: 'Manrope'; font-size: 12px; line-height: 16px; color: var(--header);
   background: transparent; border: 1px solid var(--border-dark); cursor: pointer;
   transition: border-color .12s, color .12s;
 }
 .st-ghost:hover { border-color: var(--red); color: var(--text-hover); }
+.st-ico { flex: none; display: block; width: 12px; height: 12px; }
 
 .st-picker {
   position: absolute; left: 0; top: 36px; z-index: 30; padding: 10px; display: flex; flex-direction: column; gap: 8px;
-  background: var(--panel-flat); border: 1px solid var(--border-dark);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  background: none; border: none;
 }
 .st-grid { width: 184px; display: flex; flex-wrap: wrap; gap: 6px; }
 .st-cell { width: 24px; height: 24px; border: 1px solid var(--border-dark); cursor: pointer; }

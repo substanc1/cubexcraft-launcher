@@ -37,6 +37,8 @@
     .then(r => (sysRam = r))
     .catch(() => {});
   const toGb = mb => Math.round(mb / 1024);
+  // авто - округляем до 0.5 ГБ
+  const toGbHalf = mb => Math.round((mb / 1024) * 2) / 2;
 
   function toggle(key) {
     s[key] = !s[key];
@@ -121,11 +123,21 @@
               <div class="st-segs">
                 {#each [...RAM, 0] as gb}
                   {@const big = gb > 0 && sysRam?.total_mb && gb * 1024 > sysRam.total_mb - 2048}
-                  <button type="button" class="st-seg" class:selected={ram === gb * 1024} class:big use:tooltip={big ? t('scenes.settings.ramTooBig') : ''} onclick={() => setRam(gb)}>{gb ? `${gb} ${t('scenes.settings.unit.gb')}` : t('scenes.settings.ramAuto')}</button>
+                  <button type="button" class="st-seg" class:selected={ram === gb * 1024} class:big use:tooltip={big ? t('scenes.settings.ramTooBig') : ''} onclick={() => setRam(gb)}>
+                    {#if gb}
+                      {gb} {t('scenes.settings.unit.gb')}
+                    {:else}
+                      <span>{t('scenes.settings.ramAuto')}</span>
+                      {#if sysRam?.auto_mb != null}<span class="st-segSub">{toGbHalf(sysRam.auto_mb)} {t('scenes.settings.unit.gb')}</span>{/if}
+                    {/if}
+                  </button>
                 {/each}
               </div>
+              {#if ram > 0 && sysRam?.total_mb && ram > sysRam.total_mb - 2048}
+                <span class="st-over">{t('scenes.settings.ramOver')}</span>
+              {/if}
               {#if sysRam?.total_mb != null}
-                <span class="st-hint">{t('scenes.settings.ramHint').replace('{total}', toGb(sysRam.total_mb)).replace('{auto}', toGb(sysRam.auto_mb))}</span>
+                <span class="st-hint">{t('scenes.settings.ramHint').replace('{total}', toGb(sysRam.total_mb)).replace('{auto}', toGbHalf(sysRam.auto_mb))}</span>
               {/if}
             {:else}
               <span class="st-sub">{t('scenes.settings.ramNoServer')}</span>
@@ -137,7 +149,10 @@
           <div class="st-card">
             <div class="st-head">
               <span class="st-h">{t('scenes.settings.header.colors')}</span>
-              <button type="button" class="st-ghost" onclick={resetColors}>↺ {t('scenes.settings.properties.resetcolors.name')}</button>
+              <button type="button" class="st-ghost" onclick={resetColors}>
+                <svg class="st-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" /></svg>
+                {t('scenes.settings.properties.resetcolors.name')}
+              </button>
             </div>
             {#each COLORS as [key, fit]}
               {@const value = (s.customColors && s.customColors[key]) || DEFAULTS[key]}
